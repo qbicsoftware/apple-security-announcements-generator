@@ -1,0 +1,16 @@
+{
+  "source_url": "https://support.apple.com/en-us/100100",
+  "audience": "All colleagues using managed Apple devices",
+  "support_contact": "ITSS (support@qbic.zendesk.com)",
+  "sender_name": "ITSS",
+  "from": "ITSS <support@qbic.zendesk.com>",
+  "deadline_offset_days": 4,
+  "deadline_time": "18:00",
+  "deadline_timezone": "CET",
+  "notes": [
+    "No VPN is required for the update, but a stable internet connection is recommended.",
+    "Please leave your device connected to power during the update."
+  ],
+  "to": [],
+  "cc": []
+}

@@ -18,6 +18,7 @@ Keep the internal notification format stable and concise:
 
 - `templates/apple-security-announcement-email.txt`: plain text email template
 - `examples/apple-security-announcement.sample.json`: example structured input for a notification
+- `examples/announcement-automation-config.sample.json`: example automation config for scheduled fetches
 - `examples/apple-security-releases.sample.txt`: sample Apple release text for extractor input
 - `scripts/generate_email_draft.py`: converts structured JSON into an email draft
 
@@ -88,6 +89,12 @@ To generate a calendar entry for the update deadline:
 
 ```bash
 python3 scripts/generate_email_draft.py render-ics examples/apple-security-announcement.sample.json -o apple-security-deadline.ics
+```
+
+To fetch the current Apple release page and build a fresh normalized JSON draft automatically:
+
+```bash
+python3 scripts/generate_email_draft.py prepare-latest examples/announcement-automation-config.sample.json -o out/latest-announcement.json
 ```
 
 ### 5. Send it with your normal mail tool
@@ -168,3 +175,45 @@ This keeps the process easy while preventing accidental over-notification.
 - enrich affected scope from MDM exports automatically
 - open a pre-addressed Outlook draft or create a `.eml` file
 - post the same content to Teams or Slack
+
+## macOS scheduler example
+
+The repository includes a sample `launchd` setup for macOS:
+
+- `scripts/run_scheduled_check.sh` - wrapper that generates `draft.txt`, `draft.eml`, and `apple-security-deadline.ics`
+- `launchd/com.qbic.apple-security-announcements.plist.template` - user-path-independent LaunchAgent template
+- `scripts/install_launchd_agent.sh` - installer that expands the template for the current local repo path
+
+What the sample job does:
+
+- runs at `08:00`, `12:00`, and `16:00`
+- fetches the Apple security release page and builds `out/latest-announcement.json`
+- compares that prepared JSON hash with the last processed hash
+- only generates new artifacts when the input changed
+- shows a macOS notification when a new draft is ready
+- opens `draft.eml` automatically for review
+
+Install it as the logged-in user:
+
+```bash
+chmod +x scripts/run_scheduled_check.sh
+chmod +x scripts/install_launchd_agent.sh
+mkdir -p out
+./scripts/install_launchd_agent.sh
+```
+
+Useful commands:
+
+```bash
+launchctl kickstart -k "gui/$(id -u)/com.qbic.apple-security-announcements"
+launchctl print "gui/$(id -u)/com.qbic.apple-security-announcements"
+launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.qbic.apple-security-announcements.plist"
+```
+
+Important:
+
+- the sample uses `examples/announcement-automation-config.sample.json` for audience, deadline, support, and sender defaults
+- web fetching is done inside `prepare-latest`, which pulls `https://support.apple.com/en-us/100100` on each scheduled run
+- the current automation derives affected versions from Apple's fixed versions; add MDM enrichment later for exact internal impact
+- notifications and `open draft.eml` work best when the job runs in the logged-in user session
+- the installer resolves the local repo path automatically, so different users do not need to edit hardcoded `/Users/...` paths

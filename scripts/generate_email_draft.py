@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 
+from __future__ import annotations
+
 import argparse
+import html
 import json
 import re
 import sys
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
+from urllib.request import Request, urlopen
 from uuid import uuid4
 
 
 DATE_RE = re.compile(r"^\d{2} [A-Z][a-z]{2} \d{4}$")
 LINK_RE = re.compile(r"^\[(?P<label>.+?)\]\((?P<url>.+?)\)$")
+TAG_RE = re.compile(r"<[^>]+>")
 
+APPLE_SECURITY_RELEASES_URL = "https://support.apple.com/en-us/100100"
 
 DEFAULT_UPDATE_URLS = {
     "ios": "https://support.apple.com/en-us/118575",
@@ -28,6 +34,10 @@ TIMEZONE_OFFSETS = {
     "UTC": 0,
     "CET": 1,
     "CEST": 2,
+}
+
+DEFAULT_FETCH_HEADERS = {
+    "User-Agent": "apple-security-announcements-generator/1.0",
 }
 
 
@@ -141,6 +151,24 @@ def format_ics_datetime(value: datetime) -> str:
     return value.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+def parse_human_date(value: str) -> datetime | None:
+    for fmt in ("%Y-%m-%d", "%d %b %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def to_iso_date(value: str | None) -> str | None:
+    if not value:
+        return None
+    parsed = parse_human_date(value)
+    if parsed is None:
+        return value
+    return parsed.strftime("%Y-%m-%d")
+
+
 def render_ics(data: dict) -> str | None:
     deadline = data.get("deadline")
     if not deadline:
@@ -191,6 +219,206 @@ def render_ics(data: dict) -> str | None:
         "END:VCALENDAR",
     ])
     return "\r\n".join(lines) + "\r\n"
+
+
+def fetch_url(url: str) -> str:
+    request = Request(url, headers=DEFAULT_FETCH_HEADERS)
+    with urlopen(request) as response:
+        return response.read().decode("utf-8", "ignore")
+
+
+def strip_html(fragment: str) -> str:
+    text = html.unescape(fragment)
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"</p>", "\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"</tr>", "\n", text, flags=re.IGNORECASE)
+    text = TAG_RE.sub("", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def parse_html_table_entries(page_html: str) -> list[dict]:
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", page_html, flags=re.DOTALL | re.IGNORECASE)
+    entries: list[dict] = []
+
+    for row in rows:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.DOTALL | re.IGNORECASE)
+        if len(cells) < 3:
+            continue
+
+        first_cell = cells[0]
+        second_cell = cells[1]
+        third_cell = cells[2]
+        title_match = re.search(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', first_cell, flags=re.DOTALL | re.IGNORECASE)
+
+        if title_match:
+            reference_url = absolutize_url(html.unescape(title_match.group(1).strip()))
+            title = strip_html(title_match.group(2))
+        else:
+            reference_url = None
+            title = strip_html(first_cell)
+
+        available_for = strip_html(second_cell)
+        release_date = strip_html(third_cell)
+        first_cell_text = strip_html(first_cell)
+        title = title.replace(" This update has no published CVE entries.", "").strip()
+
+        if title in {"Name and information link", ""}:
+            continue
+
+        if not DATE_RE.match(release_date):
+            continue
+
+        entries.append(
+            {
+                "product": title,
+                "fixed_versions": title,
+                "available_for": available_for,
+                "release_date": release_date,
+                "reference_url": reference_url,
+                "update_url": infer_update_url(title),
+                "has_published_cves": "This update has no published CVE entries." not in first_cell_text,
+            }
+        )
+
+    return entries
+
+
+def extract_entries_from_html(page_html: str) -> dict:
+    published_match = re.search(r"Published Date:\s*</[^>]+>\s*<[^>]+>(.*?)</", page_html, flags=re.DOTALL | re.IGNORECASE)
+    if not published_match:
+        published_match = re.search(r"Published Date:\s*([^<\n]+)", page_html, flags=re.IGNORECASE)
+
+    published_date = strip_html(published_match.group(1)) if published_match else None
+
+    return {
+        "source_url": APPLE_SECURITY_RELEASES_URL,
+        "release_date": published_date,
+        "entries": parse_html_table_entries(page_html),
+    }
+
+
+def latest_entries_only(entries: list[dict]) -> list[dict]:
+    dated_entries = []
+    for entry in entries:
+        parsed = parse_human_date(entry.get("release_date", ""))
+        if parsed is not None:
+            dated_entries.append((parsed, entry))
+
+    if not dated_entries:
+        return entries
+
+    latest_date = max(parsed for parsed, _ in dated_entries)
+    return [entry for parsed, entry in dated_entries if parsed == latest_date]
+
+
+def derive_affected_versions(product: str, fixed_versions: str, available_for: str) -> str:
+    lowered = product.lower()
+    if "macos" in lowered:
+        return f"Managed Macs running supported releases below {fixed_versions}"
+    if "safari" in lowered:
+        safari_version = fixed_versions.replace("Safari ", "").strip()
+        return f"Managed Macs with Safari below {safari_version} on {available_for}"
+    if "ios" in lowered or "ipados" in lowered:
+        return f"Managed iPhones and iPads running versions below {fixed_versions}"
+    if "watchos" in lowered:
+        return f"Managed Apple Watches running versions below {fixed_versions}"
+    if "tvos" in lowered:
+        return f"Managed Apple TVs running versions below {fixed_versions}"
+    if "visionos" in lowered:
+        return f"Managed Vision Pro devices running versions below {fixed_versions}"
+    return f"Managed devices on supported releases below {fixed_versions}"
+
+
+def derive_update_procedure(product: str) -> str:
+    lowered = product.lower()
+    if "macos" in lowered:
+        return "Open System Settings > General > Software Update, then install the offered update."
+    if "safari" in lowered:
+        return "Install the latest macOS software update to receive the Safari security fix."
+    if "ios" in lowered or "ipados" in lowered:
+        return "Open Settings > General > Software Update, then install the offered update."
+    if "watchos" in lowered:
+        return "Open the Watch app on your iPhone or use Settings on the watch, then install the offered update."
+    if "tvos" in lowered:
+        return "Open Settings > System > Software Updates on Apple TV, then install the offered update."
+    if "visionos" in lowered:
+        return "Open Settings > General > Software Update on Apple Vision Pro, then install the offered update."
+    return "Install the latest software update offered for your Apple device."
+
+
+def build_summary(entries: list[dict]) -> str:
+    product_names = [entry.get("product", "Unknown product") for entry in entries]
+    if not product_names:
+        return "Apple released new security updates relevant to our environment."
+    if any("macos" in name.lower() for name in product_names):
+        return "Apple released security updates affecting managed Macs first, with additional updates for other Apple platforms."
+    return f"Apple released security updates for {', '.join(product_names)}."
+
+
+def build_deadline(config: dict, release_date: str | None) -> str | None:
+    explicit_deadline = config.get("deadline")
+    if explicit_deadline:
+        return explicit_deadline
+
+    parsed_release_date = parse_human_date(release_date or "")
+    if parsed_release_date is None:
+        return None
+
+    offset_days = int(config.get("deadline_offset_days", 4))
+    deadline_time = config.get("deadline_time", "18:00")
+    deadline_timezone = config.get("deadline_timezone", "CET")
+    deadline_date = parsed_release_date + timedelta(days=offset_days)
+    return f"{deadline_date.strftime('%Y-%m-%d')} {deadline_time} {deadline_timezone}"
+
+
+def prepare_latest_announcement(config: dict) -> dict:
+    page_html = fetch_url(config.get("source_url", APPLE_SECURITY_RELEASES_URL))
+    extracted = extract_entries_from_html(page_html)
+    latest_entries = latest_entries_only(extracted.get("entries", []))
+    latest_release_date = extracted.get("release_date") or (latest_entries[0].get("release_date") if latest_entries else None)
+    normalized_release_date = to_iso_date(latest_release_date)
+
+    prepared_entries = []
+    for entry in latest_entries:
+        prepared_entries.append(
+            {
+                "product": entry.get("product"),
+                "affected_versions": derive_affected_versions(
+                    entry.get("product", ""),
+                    entry.get("fixed_versions", ""),
+                    entry.get("available_for", ""),
+                ),
+                "fixed_versions": entry.get("fixed_versions"),
+                "available_for": entry.get("available_for"),
+                "update_procedure": derive_update_procedure(entry.get("product", "")),
+                "reference_url": entry.get("reference_url"),
+                "update_url": entry.get("update_url"),
+                "release_date": entry.get("release_date"),
+                "has_published_cves": entry.get("has_published_cves", True),
+            }
+        )
+
+    return {
+        "release_date": normalized_release_date,
+        "deadline": build_deadline(config, latest_release_date),
+        "audience": config.get("audience", "All colleagues using managed Apple devices"),
+        "source_url": extracted.get("source_url", APPLE_SECURITY_RELEASES_URL),
+        "support_contact": config.get("support_contact", "ITSS (support@qbic.zendesk.com)"),
+        "sender_name": config.get("sender_name", "ITSS"),
+        "from": config.get("from", "ITSS <support@qbic.zendesk.com>"),
+        "to": config.get("to", []),
+        "cc": config.get("cc", []),
+        "summary": build_summary(prepared_entries),
+        "notes": config.get(
+            "notes",
+            [
+                "No VPN is required for the update, but a stable internet connection is recommended.",
+                "Please leave your device connected to power during the update.",
+            ],
+        ),
+        "entries": prepared_entries,
+    }
 
 
 def normalize_link(line: str) -> tuple[str, str | None]:
@@ -424,6 +652,10 @@ def build_parser() -> argparse.ArgumentParser:
     ics_parser.add_argument("input", help="Path to normalized JSON input")
     ics_parser.add_argument("-o", "--output", help="Write .ics output to file")
 
+    prepare_parser = subparsers.add_parser("prepare-latest", help="Fetch Apple releases and build normalized JSON")
+    prepare_parser.add_argument("config", help="Path to automation config JSON")
+    prepare_parser.add_argument("-o", "--output", help="Write normalized JSON output to file")
+
     return parser
 
 
@@ -455,6 +687,13 @@ def main() -> int:
         text = render_ics(data)
         if text is None:
             parser.error("Could not render .ics file from the provided deadline")
+        write_output(text, args.output)
+        return 0
+
+    if args.command == "prepare-latest":
+        config = load_json(args.config)
+        prepared = prepare_latest_announcement(config)
+        text = json.dumps(prepared, indent=2)
         write_output(text, args.output)
         return 0
 
