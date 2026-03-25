@@ -18,7 +18,10 @@ The repository currently supports three core steps:
 - `AGENTS.md` - agent instructions and repository overview
 - `scripts/generate_email_draft.py` - command line tool for extraction, text rendering, and `.eml` rendering
 - `scripts/generate_email_draft.py` - command line tool for extraction, text rendering, `.eml` rendering, and deadline `.ics` generation
+- `scripts/install_launchd_agent.sh` - installs a LaunchAgent using the current local repo path
 - `templates/apple-security-announcement-email.txt` - baseline plain-text notification shape
+- `launchd/com.qbic.apple-security-announcements.plist.template` - LaunchAgent template with repo path placeholders
+- `examples/announcement-automation-config.sample.json` - sample automation defaults for scheduled fetches
 - `examples/apple-security-releases.sample.txt` - sample Apple release text used as extractor input
 - `examples/apple-security-announcement.sample.json` - sample normalized data used for rendering
 - `scripts/__pycache__/` - Python bytecode cache; not source material
@@ -57,6 +60,12 @@ Render a deadline calendar entry:
 
 ```bash
 python3 scripts/generate_email_draft.py render-ics examples/apple-security-announcement.sample.json -o apple-security-deadline.ics
+```
+
+Fetch Apple's current release page and prepare normalized JSON:
+
+```bash
+python3 scripts/generate_email_draft.py prepare-latest examples/announcement-automation-config.sample.json -o out/latest-announcement.json
 ```
 
 Check Python syntax after edits:
@@ -131,11 +140,12 @@ After script changes, agents should normally run:
 3. `python3 scripts/generate_email_draft.py render examples/apple-security-announcement.sample.json`
 4. `python3 scripts/generate_email_draft.py render-eml examples/apple-security-announcement.sample.json`
 5. `python3 scripts/generate_email_draft.py render-ics examples/apple-security-announcement.sample.json`
+6. `python3 scripts/generate_email_draft.py prepare-latest examples/announcement-automation-config.sample.json -o out/latest-announcement.json`
 
 ## Current limitations
 
 - no direct MDM integration yet
-- no automatic Apple page normalization yet
+- automatic Apple page fetching is present, but enrichment is still heuristic until MDM data is connected
 - no HTML multipart email yet
 - no direct send integration yet; generation and sending are intentionally separate
 
