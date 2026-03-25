@@ -1,0 +1,82 @@
+Subject: [Action Required] Apple Security Updates - 2026-03-24
+From: it-security@example.com
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4387157137569377742=="
+
+--===============4387157137569377742==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hello colleagues,
+
+Apple released security updates affecting managed Macs first, with additional=
+ updates for iPhone, iPad, Apple Watch, Apple TV, Vision Pro, and Safari.
+
+Audience: All colleagues using managed Apple devices
+
+=F0=9F=8D=8E macOS users: check this first
+
+=E2=9A=A0 Affected macOS versions:
+- macOS Tahoe: update to 26.4.
+- macOS Sequoia: update to 15.7.5.
+- macOS Sonoma: update to 14.8.5.
+- Safari: affected Managed Macs with Safari below 26.4 on supported macOS ver=
+sions; update to Safari 26.4.
+
+=F0=9F=94=A7 What macOS users need to do:
+- Open System Settings > General > Software Update.
+- If your Mac is on an affected version, install the offered macOS update imm=
+ediately.
+- If Safari is listed for your macOS release, install the macOS update that c=
+ontains the Safari fix.
+
+=F0=9F=93=8B macOS update procedure:
+- macOS: Open System Settings > General > Software Update, then install the o=
+ffered update. More info: https://support.apple.com/en-us/108382
+- Safari: Install the latest macOS software update to receive the Safari secu=
+rity fix. More info: https://support.apple.com/en-us/108382
+
+=F0=9F=93=8B Other Apple platforms:
+- iOS/iPadOS: affected Managed iPhones and iPads running versions below iOS 2=
+6.4 or iPadOS 26.4; update to iOS 26.4 / iPadOS 26.4.
+
+=F0=9F=94=A7 What users of other Apple devices need to do:
+- If you use an affected iPhone, iPad, Apple Watch, Apple TV, or other listed=
+ device, install the matching update.
+
+=F0=9F=A7=AD Other platform update procedures:
+- iOS/iPadOS: Open Settings > General > Software Update, then install the off=
+ered update. More info: https://support.apple.com/en-us/118575
+
+=F0=9F=93=85 Action deadline and support:
+- Deadline: 2026-03-28 18:00 CET
+- Support: ITSS (support@qbic.zendesk.com)
+
+=E2=84=B9 Notes:
+- No VPN is required for the update, but a stable internet connection is reco=
+mmended.
+- Please leave your device connected to power during the update.
+
+=F0=9F=94=97 Reference: https://support.apple.com/en-us/100100
+
+Best regards,
+ITSS
+
+--===============4387157137569377742==
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="apple-security-deadline.ics"
+Content-Type: text/calendar; method="PUBLISH"; charset="utf-8"
+MIME-Version: 1.0
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL0FwcGxlIFNlY3VyaXR5IEFu
+bm91bmNlbWVudHMvL0VODQpDQUxTQ0FMRTpHUkVHT1JJQU4NCk1FVEhPRDpQVUJMSVNIDQpCRUdJ
+TjpWRVZFTlQNClVJRDo3NTc4MDg2Yy1mMTRiLTQ0MmItOTRiNi04ODlhNGFiMDY1MDNAYXBwbGUt
+c2VjdXJpdHktYW5ub3VuY2VtZW50cw0KRFRTVEFNUDoyMDI2MDMyNVQwNzA0MThaDQpEVFNUQVJU
+OjIwMjYwMzI4VDE2MzAwMFoNCkRURU5EOjIwMjYwMzI4VDE3MDAwMFoNClNVTU1BUlk6QXBwbGUg
+U2VjdXJpdHkgVXBkYXRlIERlYWRsaW5lIC0gMjAyNi0wMy0yNA0KREVTQ1JJUFRJT046Q29tcGxl
+dGUgdGhlIHJlcXVpcmVkIEFwcGxlIHNlY3VyaXR5IHVwZGF0ZXMgYmVmb3JlIHRoaXMgZGVhZGxp
+bmUuXG5SZWZlcmVuY2U6IGh0dHBzOi8vc3VwcG9ydC5hcHBsZS5jb20vZW4tdXMvMTAwMTAwXG5T
+dXBwb3J0OiBJVFNTIChzdXBwb3J0QHFiaWMuemVuZGVzay5jb20pDQpVUkw6aHR0cHM6Ly9zdXBw
+b3J0LmFwcGxlLmNvbS9lbi11cy8xMDAxMDANCkVORDpWRVZFTlQNCkVORDpWQ0FMRU5EQVINCg==
+
+--===============4387157137569377742==--

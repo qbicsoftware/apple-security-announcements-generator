@@ -1,0 +1,35 @@
+Subject: [Action Required] Apple Security Updates - {{release_date}}
+
+Hello colleagues,
+
+Apple has published security updates relevant to our environment.
+
+🍎 macOS users: check this first
+
+⚠ Affected macOS versions:
+{{macos_affected_versions_summary}}
+
+🔧 What macOS users need to do:
+{{macos_required_actions}}
+
+📋 macOS update procedure:
+{{macos_update_procedures}}
+
+📋 Other Apple platforms:
+{{other_platforms_summary}}
+
+🔧 What users of other Apple devices need to do:
+{{other_required_actions}}
+
+🧭 Other platform update procedures:
+{{other_update_procedures}}
+
+📅 Action deadline and support:
+- Deadline: {{deadline}}
+- Support: {{support_contact}}
+
+🔗 Reference:
+{{source_url}}
+
+Best regards,
+{{sender_name}}

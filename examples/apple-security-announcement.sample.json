@@ -1,0 +1,42 @@
+{
+  "release_date": "2026-03-24",
+  "deadline": "2026-03-28 18:00 CET",
+  "audience": "All colleagues using managed Apple devices",
+  "source_url": "https://support.apple.com/en-us/100100",
+  "support_contact": "ITSS (support@qbic.zendesk.com)",
+  "sender_name": "ITSS",
+  "summary": "Apple released security updates affecting managed Macs first, with additional updates for iPhone, iPad, Apple Watch, Apple TV, Vision Pro, and Safari.",
+  "notes": [
+    "No VPN is required for the update, but a stable internet connection is recommended.",
+    "Please leave your device connected to power during the update."
+  ],
+  "entries": [
+    {
+      "product": "macOS",
+      "affected_versions": "Managed Macs running versions below macOS Tahoe 26.4, macOS Sequoia 15.7.5, or macOS Sonoma 14.8.5",
+      "fixed_versions": "macOS Tahoe 26.4 / macOS Sequoia 15.7.5 / macOS Sonoma 14.8.5",
+      "available_for": "Managed Macs on supported release tracks",
+      "update_procedure": "Open System Settings > General > Software Update, then install the offered update.",
+      "reference_url": "https://support.apple.com/en-us/126794",
+      "update_url": "https://support.apple.com/en-us/108382"
+    },
+    {
+      "product": "Safari",
+      "affected_versions": "Managed Macs with Safari below 26.4 on supported macOS versions",
+      "fixed_versions": "Safari 26.4",
+      "available_for": "macOS Sonoma and macOS Sequoia",
+      "update_procedure": "Install the latest macOS software update to receive the Safari security fix.",
+      "reference_url": "https://support.apple.com/en-us/126800",
+      "update_url": "https://support.apple.com/en-us/108382"
+    },
+    {
+      "product": "iOS/iPadOS",
+      "affected_versions": "Managed iPhones and iPads running versions below iOS 26.4 or iPadOS 26.4",
+      "fixed_versions": "iOS 26.4 / iPadOS 26.4",
+      "available_for": "iPhone 11 and later; supported iPad models",
+      "update_procedure": "Open Settings > General > Software Update, then install the offered update.",
+      "reference_url": "https://support.apple.com/en-us/126792",
+      "update_url": "https://support.apple.com/en-us/118575"
+    }
+  ]
+}

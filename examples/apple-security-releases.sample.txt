@@ -1,0 +1,27 @@
+## Apple security updates
+
+Name and information link
+
+Available for
+
+Release date
+
+[iOS 26.4 and iPadOS 26.4](/en-us/126792)
+
+iPhone 11 and later, iPad Pro 12.9-inch 3rd generation and later, iPad Pro 11-inch 1st generation and later, iPad Air 3rd generation and later, iPad 8th generation and later, and iPad mini 5th generation and later
+
+24 Mar 2026
+
+[macOS Sequoia 15.7.5](/en-us/126795)
+
+macOS Sequoia
+
+24 Mar 2026
+
+[Safari 26.4](/en-us/126800)
+
+macOS Sonoma and macOS Sequoia
+
+24 Mar 2026
+
+Published Date: March 24, 2026
